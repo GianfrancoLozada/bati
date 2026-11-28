@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bati · Asistente de Afiliación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: helpful mine-site help desk, plain Spanish, calm and practical
+   IDEA: a worker's helmet-and-badge help counter — chat as the shipped product
+   PICTURE: the chat itself, full height; sidebar like a site induction board
+   COLOUR and TYPE: Bateas navy #0b3d7a field, white panels, safety orange #f07c1e accent; Barlow / Barlow Semi Condensed
+   LAYOUT: sidebar (topics, metrics) + chat column; stacks to chat-first under 900px */
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef2f7,#0a1422);--panel:light-dark(#ffffff,#111f33);--ink:light-dark(#13243a,#e6edf6);--mute:light-dark(#5a6b80,#9fb0c4);
+ --navy:#0b3d7a;--navy2:light-dark(#0b3d7a,#1a5fb0);--orange:#f07c1e;--line:light-dark(#d9e1eb,#22344d);
+ --bot:light-dark(#f3f6fa,#17283f);--me:light-dark(#0b3d7a,#1d5aa5);--ok:#2e7d32}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:320px minmax(0,1fr);height:100dvh}
+aside{background:var(--navy);color:#fff;display:flex;flex-direction:column;overflow:auto}
+.brand{display:flex;gap:12px;align-items:center;padding:22px 22px 14px}
+.brand h1{font:700 22px/1.05 "Barlow Semi Condensed",Barlow,sans-serif;margin:0}
+.brand p{margin:2px 0 0;font-size:13px;opacity:.8}
+.side{padding:6px 22px 22px;display:flex;flex-direction:column;gap:18px}
+.side h2{font:600 13px/1.2 Barlow,sans-serif;opacity:.75;margin:0 0 8px}
+.cats{display:flex;flex-direction:column;gap:6px}
+.cat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:10px 12px;text-align:left;min-height:44px;display:flex;justify-content:space-between;align-items:center}
+.cat:hover,.cat:focus-visible{background:rgba(255,255,255,.16);outline:2px solid var(--orange);outline-offset:1px}
+.cat small{opacity:.7}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.metric{background:rgba(255,255,255,.08);border-radius:10px;padding:10px 8px;text-align:center}
+.metric b{display:block;font:700 22px/1 "Barlow Semi Condensed",sans-serif}
+.metric span{font-size:12px;opacity:.8}
+.toggle{display:flex;gap:10px;align-items:center;font-size:14px;min-height:44px}
+.toggle input{width:20px;height:20px;accent-color:var(--orange)}
+.note{font-size:12.5px;opacity:.72;line-height:1.45}
+.note a{color:#fff}
+main{display:flex;flex-direction:column;height:100dvh;background:var(--panel)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.top .who{flex:1}
+.top .who b{font:700 17px/1.1 "Barlow Semi Condensed",sans-serif}
+.top .who span{display:block;font-size:13px;color:var(--ok)}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:44px}
+.ghost:focus-visible{outline:2px solid var(--orange)}
+.menuBtn{display:none}
+#log{flex:1;overflow-y:auto;padding:22px clamp(12px,3vw,32px);display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.row{display:flex;gap:10px;align-items:flex-end;max-width:760px}
+.row.me{align-self:flex-end;flex-direction:row-reverse}
+.bubble{padding:12px 15px;border-radius:16px;background:var(--bot);border:1px solid var(--line);max-width:100%}
+.bubble ul,.bubble ol{margin:6px 0 2px;padding-inline-start:20px}.bubble li{margin:3px 0}
+.bubble a{color:var(--navy2);overflow-wrap:anywhere}
+.me .bubble{background:var(--me);color:#fff;border-color:transparent;border-bottom-right-radius:4px}
+.bot .bubble{border-bottom-left-radius:4px}
+.av{flex:none;width:34px;height:34px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0 44px;max-width:760px}
+.chip{border:1.5px solid var(--navy2);color:var(--navy2);background:var(--panel);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14.5px}
+.chip:hover,.chip:focus-visible{background:var(--navy2);color:#fff;outline:none}
+.chip.alt{border-color:var(--orange);color:light-dark(#a24d06,#ffb070)}
+.chip.alt:hover{background:var(--orange);color:#fff}
+.meta{display:flex;gap:6px;align-items:center;margin:4px 0 0 44px;font-size:12.5px;color:var(--mute);flex-wrap:wrap}
+.meta button{background:none;border:1px solid var(--line);border-radius:8px;padding:2px 8px;min-height:30px;color:var(--mute)}
+.meta button.on{border-color:var(--ok);color:var(--ok)}
+.dbg{display:none;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:light-dark(#fff4e8,#2a1c0d);color:light-dark(#8a4205,#ffc08a);border-radius:6px;padding:2px 7px}
+body.debug .dbg{display:inline}
+.typing span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mute);animation:b 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.typing span{animation:none}#log{scroll-behavior:auto}}
+form{display:flex;gap:10px;padding:12px clamp(12px,3vw,32px) 8px;border-top:1px solid var(--line)}
+form input{flex:1;font-size:16px;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+form input:focus{outline:2px solid var(--navy2);border-color:transparent}
+form button{background:var(--orange);color:#fff;border:0;border-radius:12px;padding:0 20px;font-weight:700;min-height:48px}
+.foot{font-size:12px;color:var(--mute);padding:0 clamp(12px,3vw,32px) 10px;text-align:center}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;inset:0 auto 0 0;width:min(320px,88vw);z-index:5;transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.35)}
+ body.drawer aside{transform:none}
+ .menuBtn{display:inline-block}
+ .chips,.meta{margin-left:0}
+ .top{padding:8px 10px;gap:8px}.top .av{display:none}
+ .top .who b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .top .who span{font-size:12px}
+ .ghost{padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="side" aria-label="Temas y métricas">
+  <div class="brand">
+    <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#fff"/><path d="M11 31a15 15 0 0 1 30 0z" fill="#f07c1e"/><rect x="8" y="30" width="36" height="5" rx="2.5" fill="#c45f0f"/><rect x="23" y="15" width="6" height="15" rx="2" fill="#ffa55a"/><text x="26" y="47" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif" font-weight="700" font-size="10" fill="#0b3d7a">360</text></svg>
+    <div><h1>Bati</h1><p>Asistente de afiliación · Bateas 360</p></div>
+  </div>
+  <div class="side">
+    <section><h2>Temas</h2><div class="cats" id="cats"></div></section>
+    <section><h2>Esta sesión</h2>
+      <div class="metrics"><div class="metric"><b id="mQ">0</b><span>preguntas</span></div><div class="metric"><b id="mU">–</b><span>entendidas</span></div><div class="metric"><b id="mL">0</b><span>útiles 👍</span></div></div>
+    </section>
+    <label class="toggle"><input type="checkbox" id="dbg"> Modo técnico (intención y confianza)</label>
+    <p class="note">Prototipo académico (Trabajo Académico Final, Tecnologías de IA) desarrollado por <b>Gianfranco Lozada Bedregal</b>. No es un canal oficial de Minera Bateas. Contenido basado en el <i>Instructivo APP Bateas 360 – Afiliación de Nuevo Personal</i> (área TIC).<br>Soporte oficial: <b>ticbateas@mibsac.com</b></p>
+  </div>
+</aside>
+<main>
+  <div class="top">
+    <button class="ghost menuBtn" id="menuBtn" aria-label="Ver temas">☰ Temas</button>
+    <svg class="av" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#0b3d7a"/><path d="M11 31a15 15 0 0 1 30 0z" fill="#f07c1e"/><rect x="8" y="30" width="36" height="5" rx="2.5" fill="#ffa55a"/></svg>
+    <div class="who"><b>Bati · Asistente de Afiliación</b><span>● En línea, responde al instante</span></div>
+    <button class="ghost" id="reset">Reiniciar</button>
+  </div>
+  <div id="log" role="log" aria-live="polite"></div>
+  <form id="f" autocomplete="off"><input id="q" placeholder="Escribe tu pregunta… ej. ¿qué documentos necesito?" aria-label="Escribe tu pregunta" maxlength="300"><button type="submit">Enviar</button></form>
+  <div class="foot">Bati puede equivocarse. Verifica la información en la plataforma o con ticbateas@mibsac.com.</div>
+</main>
+</div>
+<script>
+// Base de conocimiento del Asistente de Afiliación Bateas 360
+// Fuente: Instructivo APP Bateas 360 (TIC, Minera Bateas), Introducción - Permiso a Mina Bateas,
+// Guía de Afiliación de Personal (versión anterior). Cada intención tiene frases de entrenamiento.
+const SOPORTE = 'ticbateas@mibsac.com';
+const LINK = 'https://www.bateasmobile.com/auth/login';
+
+const KB = [
+  // ───────────── Conversación ─────────────
+  { id: 'saludo', cat: 'Conversación', title: 'Saludo',
+    patterns: ['hola', 'buenos dias', 'buenas tardes', 'buenas noches', 'que tal', 'hola necesito ayuda', 'saludos', 'hey', 'buen dia', 'hola bot'],
+    answer: '¡Hola! 👋 Soy <b>Bati</b>, el asistente de afiliación de <b>Bateas 360</b>. Puedo guiarte en el registro de nuevos colaboradores, la carga de documentos, el flujo de aprobación y el permiso de ingreso a la Unidad Minera. ¿Qué necesitas?',
+    follow: ['registrar_afiliado', 'documentos_obligatorios', 'permiso_que_es', 'menu'] },
+  { id: 'despedida', cat: 'Conversación', title: 'Despedida',
+    patterns: ['gracias', 'muchas gracias', 'chau', 'adios', 'hasta luego', 'eso es todo', 'listo gracias', 'ok gracias', 'perfecto gracias', 'me sirvio', 'me ayudo bastante'],
+    answer: '¡Con gusto! 😊 Si te surge otra duda sobre tu afiliación, vuelve cuando quieras. Para casos que no pueda resolver, escribe a <b>' + SOPORTE + '</b>.',
+    follow: ['menu'] },
+  { id: 'menu', cat: 'Conversación', title: 'Ver temas',
+    patterns: ['que puedes hacer', 'ayuda', 'menu', 'opciones', 'en que me ayudas', 'que temas conoces', 'que te puedo preguntar', 'temas', 'que sabes', 'informacion'],
+    answer: 'Estos son los temas que conozco:<ul><li><b>Plataforma:</b> qué es Bateas 360, enlace, acceso y contraseña.</li><li><b>Afiliación:</b> tipos de colaborador, registro del afiliado, flujos de aprobación.</li><li><b>Documentos:</b> requisitos obligatorios, carga, vigencias, tamaño máximo.</li><li><b>Seguimiento:</b> estados, observaciones y rechazos, Hoja de Ruta.</li><li><b>Datos personales:</b> ficha, croquis de domicilio y foto.</li><li><b>Permiso de ingreso a la U.M.:</b> registro, documentos y aprobación.</li></ul>Escribe tu pregunta con tus propias palabras o usa los botones.',
+    follow: ['que_es', 'registrar_afiliado', 'documentos_obligatorios', 'estado_afiliacion', 'permiso_registrar'] },
+  { id: 'humano', cat: 'Conversación', title: 'Hablar con soporte',
+    patterns: ['quiero hablar con una persona', 'contactar soporte', 'necesito un humano', 'correo de soporte', 'a quien escribo', 'mesa de ayuda', 'soporte tecnico', 'tengo un error en la app', 'contacto de TI', 'no funciona la plataforma', 'reportar un problema'],
+    answer: 'Para incidencias técnicas o casos que no pueda resolver, comunícate con el área de <b>Tecnologías de la Información y la Comunicación (TIC)</b> de Minera Bateas:<br>📧 <b><a href="mailto:' + SOPORTE + '">' + SOPORTE + '</a></b><br><br>Incluye en tu correo: tu <b>N° de documento</b>, la <b>empresa</b> (contrata), una descripción del problema y, si puedes, una <b>captura de pantalla</b>.',
+    follow: ['menu'] },
+
+  { id: 'fuera_alcance', cat: 'Conversación', title: 'Otros trámites de RR.HH.',
+    patterns: ['como pido vacaciones', 'cual es mi sueldo', 'boleta de pago', 'licencia por enfermedad', 'horario de trabajo', 'control de asistencia', 'adelanto de sueldo', 'cuando me pagan', 'permiso por descanso medico'],
+    answer: 'Ese trámite no forma parte del proceso de <b>afiliación</b>, que es mi especialidad. 🙏 Para vacaciones, licencias, asistencia o remuneraciones, consulta con el <b>Área de DHO</b> o con tu jefe inmediato. Si es un problema técnico de la plataforma, escribe a <b>' + SOPORTE + '</b>.',
+    follow: ['menu', 'humano'] },
+
+  // ───────────── Plataforma ─────────────
+  { id: 'que_es', cat: 'Plataforma', title: '¿Qué es Bateas 360?',
+    patterns: ['que es bateas 360', 'para que sirve la app', 'que es bateas mobile', 'para que sirve la plataforma', 'que modulos tiene la app', 'que puedo hacer en la plataforma', 'que funciones tiene el sistema', 'que es esta aplicacion', 'explicame la aplicacion', 'que es el sistema de recursos humanos'],
+    answer: '<b>Bateas 360</b> (Bateas Mobile) es el <b>Sistema de Recursos Humanos</b> de Minera Bateas. Desde el menú lateral tienes estos módulos:<ul><li><b>Afiliaciones:</b> registrar colaboradores, adjuntar documentos y revisar el flujo de aprobación.</li><li><b>Personal:</b> completar tus datos personales (aportes, salud, familiares, estudios, experiencia laboral, etc.).</li><li><b>Viajes:</b> solicitar permisos de ingreso, solicitudes de subida o bajada a la unidad y reservas de viaje.</li><li><b>Cambiar contraseña.</b></li></ul>',
+    follow: ['enlace', 'credenciales_contrata', 'tipos_colaborador'] },
+  { id: 'enlace', cat: 'Plataforma', title: 'Enlace de la plataforma',
+    patterns: ['cual es el link', 'enlace de la plataforma', 'donde ingreso', 'url de bateas 360', 'pagina web de la app', 'como entro a la app', 'direccion de la plataforma', 'donde encuentro la app', 'pasame el link', 'como accedo al sistema'],
+    answer: 'Puedes ingresar a Bateas 360 desde:<br>🔗 <a href="' + LINK + '" target="_blank" rel="noopener"><b>' + LINK + '</b></a><br><br>Inicia sesión con tu <b>correo electrónico registrado</b> y tu contraseña.',
+    follow: ['acceso_colaborador', 'olvide_contrasena'] },
+  { id: 'credenciales_contrata', cat: 'Plataforma', title: 'Credenciales del administrador de contrata',
+    patterns: ['soy administrador de contrata como obtengo acceso', 'como consigo usuario de administrador', 'credenciales para la empresa contratista', 'quien me da la cuenta de administrador', 'mi empresa necesita acceso a bateas 360', 'como afilio a mis trabajadores si no tengo cuenta', 'solicitar credenciales', 'necesito usuario para mi contrata', 'acceso para contratistas'],
+    answer: 'El <b>Administrador de la Empresa Contrata (CTA)</b> debe <b>solicitar sus credenciales</b> de ingreso a la plataforma Bateas 360 al <b>Área de DHO</b>. Con esa cuenta podrá afiliar a sus colaboradores desde <i>Afiliaciones → Afiliados</i>.',
+    follow: ['registrar_afiliado', 'tipo_usuario'] },
+  { id: 'acceso_colaborador', cat: 'Plataforma', title: 'Acceso del colaborador',
+    patterns: ['cual es mi usuario', 'con que ingreso a la app', 'cual es la contrasena inicial', 'contrasena por defecto', 'clave temporal', 'como ingresa el colaborador', 'que usuario y clave uso', 'primera vez que entro', 'recien me registraron con que clave entro', 'me registraron y ahora que hago', 'no se mi contrasena inicial', 'datos de acceso del trabajador'],
+    answer: 'Una vez que el administrador te registra, recibes un <b>correo de bienvenida</b> con la dirección de la plataforma. Para ingresar:<ul><li><b>Usuario:</b> el <b>correo electrónico</b> con el que fuiste registrado.</li><li><b>Contraseña temporal:</b> la contraseña por defecto indicada en el instructivo oficial. Por seguridad no la publico aquí: solicítala al <b>administrador de tu contrata</b> o al <b>Área de DHO</b>.</li></ul>🔒 Cámbiala apenas ingreses, desde la opción <b>Cambiar contraseña</b> del menú lateral.',
+    follow: ['cambiar_contrasena', 'registrar_documentos', 'olvide_contrasena'] },
+  { id: 'cambiar_contrasena', cat: 'Plataforma', title: 'Cambiar contraseña',
+    patterns: ['como cambio mi contrasena', 'quiero cambiar la clave', 'modificar contrasena', 'actualizar mi password', 'cambiar clave temporal', 'donde cambio la contrasena', 'poner una nueva contrasena', 'donde modifico mi clave'],
+    answer: 'Ingresa a Bateas 360 y en el <b>menú lateral izquierdo</b> selecciona <b>Cambiar contraseña</b>. Escribe tu nueva clave y guarda los cambios. Usa una contraseña que solo tú conozcas; no compartas tu acceso.',
+    follow: ['olvide_contrasena', 'menu'] },
+  { id: 'olvide_contrasena', cat: 'Plataforma', title: 'Olvidé mi contraseña / no puedo ingresar',
+    patterns: ['olvide mi contrasena', 'no puedo ingresar', 'no recuerdo mi clave', 'mi cuenta no funciona', 'no me deja iniciar sesion', 'recuperar contrasena', 'no recibi el correo de bienvenida', 'no me llego el correo', 'error al iniciar sesion', 'contrasena incorrecta', 'reenviar correo de acceso', 'me bloquee', 'no me acuerdo de la clave'],
+    answer: 'Prueba lo siguiente:<ol><li>En la pantalla de inicio de sesión, usa el enlace <b>«¿No puedes ingresar a tu cuenta? Ingrese aquí para recuperar su contraseña»</b>.</li><li>Si <b>no te llegó el correo de bienvenida</b>, pide al administrador de tu contrata que use la acción <b>Reenviar Correo</b> en <i>Afiliaciones → Afiliados</i>. Revisa también la carpeta de spam.</li><li>Verifica que estés usando el <b>mismo correo</b> con el que te registraron.</li></ol>Si el problema continúa, escribe a <b>' + SOPORTE + '</b>.',
+    follow: ['acceso_colaborador', 'humano'] },
+
+  // ───────────── Afiliación ─────────────
+  { id: 'tipos_colaborador', cat: 'Afiliación', title: 'Permanente vs. temporal',
+    patterns: ['diferencia entre permanente y temporal', 'que es colaborador permanente', 'que es colaborador temporal', 'tipo de estadia', 'cuantos dias es temporal', 'soy permanente o temporal', 'voy a estar 2 semanas en la unidad', 'estare 3 meses en mina que tipo elijo', 'tipo estadia que selecciono'],
+    answer: 'En el campo <b>Tipo Estadía</b> eliges:<ul><li><b>Colaborador Permanente:</b> su estancia en la unidad será <b>mayor a 30 días</b>.</li><li><b>Colaborador Temporal:</b> su estancia será <b>igual o menor a 30 días</b>.</li></ul>La elección define el flujo de aprobación que seguirá la afiliación.',
+    follow: ['flujo_permanente', 'flujo_temporal', 'registrar_afiliado'] },
+  { id: 'flujo_permanente', cat: 'Afiliación', title: 'Flujo de aprobación – permanente',
+    patterns: ['flujo de aprobacion permanente', 'quien aprueba la afiliacion de un permanente', 'por que areas pasa la afiliacion', 'pasos de aprobacion colaborador permanente', 'cuales son las etapas de aprobacion', 'quienes revisan mi afiliacion', 'orden de aprobacion'],
+    answer: 'La afiliación de un <b>colaborador permanente</b> pasa por 6 etapas:<ol><li><b>Registro</b> (colaborador)</li><li><b>Medicina Ocupacional</b></li><li><b>Jefe de Área</b></li><li><b>DHO Capacitación</b></li><li><b>SSOMA</b></li><li><b>DHO</b> (aprobación final)</li></ol>Puedes ver en qué etapa está tu registro en <i>Ver detalle → Hoja de Ruta</i>.',
+    follow: ['flujo_temporal', 'hoja_ruta', 'estado_afiliacion'] },
+  { id: 'flujo_temporal', cat: 'Afiliación', title: 'Flujo de aprobación – temporal',
+    patterns: ['flujo de aprobacion temporal', 'quien aprueba a un colaborador temporal', 'aprobacion para temporal', 'pasos para colaborador temporal', 'etapas de un temporal', 'flujo de los colaboradores temporales', 'el temporal pasa por ssoma'],
+    answer: 'La afiliación de un <b>colaborador temporal</b> (≤ 30 días) es más corta, con 3 etapas:<ol><li><b>Registro</b> (colaborador)</li><li><b>Medicina Ocupacional</b></li><li><b>DHO</b> (aprobación final)</li></ol>',
+    follow: ['flujo_permanente', 'estado_afiliacion'] },
+  { id: 'registrar_afiliado', cat: 'Afiliación', title: 'Registrar un nuevo afiliado',
+    patterns: ['como registro a un nuevo colaborador', 'como afilio a un trabajador', 'registrar nuevo afiliado', 'dar de alta a un colaborador', 'pasos para afiliar personal', 'como inscribo a un trabajador nuevo', 'agregar colaborador en la app', 'crear un afiliado', 'quiero afiliar a mi personal', 'nuevo ingreso como lo registro', 'registro de nuevos colaboradores paso a paso'],
+    answer: 'Con la cuenta del <b>Administrador CTA</b>:<ol><li>En el menú lateral entra a <b>Afiliaciones → Afiliados</b>.</li><li>Haz clic en el botón <b>verde «+»</b>.</li><li>Completa el formulario <i>Registrar Afiliado</i>: <b>Tipo Estadía</b> (permanente/temporal), <b>Tipo Usuario</b>, fecha de ingreso, tipo y N° de documento, fecha de emisión, nombres, apellidos, sexo, estado civil, celular, correo y lugares de nacimiento y residencia.</li><li>Pulsa <b>Registrar</b>.</li></ol>El colaborador aparecerá en la tabla con estado <b>REGISTRADO</b> y recibirá un correo con sus credenciales.',
+    follow: ['tipo_usuario', 'tipos_colaborador', 'acciones_afiliado'] },
+  { id: 'tipo_usuario', cat: 'Afiliación', title: 'Tipo de usuario',
+    patterns: ['que tipo de usuario elijo', 'administrador cta o colaborador cta', 'campo tipo usuario', 'que significa administrador cta', 'puedo darle permisos de administrador', 'tipo de usuario del afiliado', 'que opcion pongo en tipo usuario'],
+    answer: 'En <b>Tipo Usuario</b> indicas si el colaborador tendrá permisos de <b>administrador</b> (con las mismas facultades que tu cuenta) o solo de <b>colaborador</b>.<br>⚠️ <b>Solo debes usar las opciones «Administrador CTA» y «Colaborador CTA».</b>',
+    follow: ['registrar_afiliado'] },
+  { id: 'acciones_afiliado', cat: 'Afiliación', title: 'Acciones sobre un afiliado',
+    patterns: ['que acciones puedo hacer con un afiliado', 'como anulo un afiliado', 'descargar fotos del afiliado', 'ver detalle del colaborador', 'boton azul de acciones', 'anular registro', 'me equivoque al registrar como lo anulo', 'opciones del afiliado', 'para que sirve reenviar correo'],
+    answer: 'En <i>Afiliaciones → Afiliados</i>, el botón azul <b>«+»</b> a la derecha de cada registro ofrece:<ul><li><b>Anular Afiliado</b>: deja sin efecto el registro.</li><li><b>Descargar Fotos</b>.</li><li><b>Ver Detalle</b>: muestra las pestañas General, Documentos, Flujo de aprobación y Hoja de Ruta.</li><li><b>Reenviar Correo</b>: vuelve a enviar el correo con las credenciales.</li></ul>',
+    follow: ['actualizar_afiliado', 'estado_afiliacion'] },
+  { id: 'actualizar_afiliado', cat: 'Afiliación', title: 'Corregir datos del afiliado',
+    patterns: ['como corrijo los datos de un afiliado', 'me equivoque en el dni', 'editar informacion del colaborador', 'actualizar datos del afiliado', 'no puedo editar el registro', 'cambiar el correo del afiliado', 'modificar fecha de ingreso', 'por que no me deja actualizar', 'me equivoque en el apellido del afiliado', 'puse mal un dato del afiliado', 'no puedo editar los datos del colaborador'],
+    answer: 'Entra a <b>Ver Detalle</b> del afiliado, corrige los campos en la pestaña <b>General</b> y pulsa <b>Actualizar</b>.<br>⚠️ Solo se puede actualizar <b>mientras el estado de la afiliación sea «Registrado»</b>. Si ya se envió al flujo de aprobación, no podrás editarlo; en ese caso consulta a <b>' + SOPORTE + '</b>.',
+    follow: ['acciones_afiliado', 'estado_afiliacion'] },
+
+  // ───────────── Documentos ─────────────
+  { id: 'registrar_documentos', cat: 'Documentos', title: 'Cargar mis documentos',
+    patterns: ['como subo mis documentos', 'donde cargo los documentos', 'adjuntar documentos', 'registrar documentos', 'subir archivos a la plataforma', 'como cargo el dni', 'donde adjunto mis papeles', 'mis afiliaciones registrar documentos', 'pasos para cargar documentacion'],
+    answer: 'Con tu <b>cuenta de colaborador</b>:<ol><li>Ve a <b>Afiliaciones → Mis Afiliaciones</b>.</li><li>En tu registro, usa el botón <b>Registrar Documentos</b> del menú de acciones.</li><li>En cada casilla, elige el archivo (<i>Browse</i>) y pulsa <b>Enviar</b>. Si el documento tiene vigencia, completa las fechas.</li><li>Confirma lo cargado en la sección inferior <b>Documentos Cargados</b>.</li></ol>Los documentos con <b style="color:#c62828">asterisco rojo (*)</b> son obligatorios. Al terminar, usa <b>Enviar Documentos</b> para iniciar la aprobación.',
+    follow: ['documentos_obligatorios', 'tamano_archivo', 'enviar_documentos'] },
+  { id: 'documentos_obligatorios', cat: 'Documentos', title: 'Documentos obligatorios',
+    patterns: ['que documentos necesito', 'cuales son los requisitos', 'documentos obligatorios para afiliarme', 'que papeles piden', 'lista de documentos', 'requisitos para la afiliacion', 'que debo presentar', 'necesito antecedentes penales', 'piden licencia de conducir', 'documentos con asterisco', 'piden certificado de antecedentes'],
+    answer: 'En la pantalla <i>Registro de documentos</i>, los marcados con <b style="color:#c62828">*</b> son <b>obligatorios</b>. En el instructivo vigente figuran:<ul><li>DDJJ simple de domicilio</li><li>Certificado de antecedentes penales</li><li>Certificado de antecedentes policiales</li><li>Anexo 5</li><li>Constancia de recomendaciones de seguridad</li><li>Foto</li><li>Entrevista personal</li></ul>Según el puesto también pueden pedirse: licencia de conducir, récord de conductor, carnet de sanidad, certificado de habilidad vigente, formatos de asistencia y evaluación, carnet de vacunación COVID y DNI de hijos.<br>ℹ️ La lista puede variar según el tipo de estadía y el puesto: guíate siempre por los asteriscos de tu pantalla.',
+    follow: ['registrar_documentos', 'vigencia_documentos', 'tamano_archivo'] },
+  { id: 'tamano_archivo', cat: 'Documentos', title: 'Tamaño máximo y formato',
+    patterns: ['cual es el tamano maximo de archivo', 'mi archivo es muy pesado', 'no se sube el pdf', 'limite de megas', 'cuantos mb puedo subir', 'el documento no carga', 'error al subir archivo', 'archivo muy grande'],
+    answer: 'El <b>tamaño máximo por archivo es de 5 MB</b>. Si tu archivo pesa más:<ul><li>Escanéalo en menor resolución o en escala de grises.</li><li>Comprime el PDF con una herramienta de compresión.</li><li>Sube un solo archivo por casilla y pulsa <b>Enviar</b> en cada una.</li></ul>Si cumple el tamaño y aun así falla, escribe a <b>' + SOPORTE + '</b> con una captura del error.',
+    follow: ['registrar_documentos', 'humano'] },
+  { id: 'vigencia_documentos', cat: 'Documentos', title: 'Vigencia y vencimiento',
+    patterns: ['que pongo en periodo de vigencia', 'fechas de vigencia del documento', 'mi documento esta por vencer', 'como renuevo un documento vencido', 'documento caducado', 'vigente desde vigente hasta', 'mi emo vence pronto', 'mi constancia de sctr vence pronto'],
+    answer: 'Algunos documentos (por ejemplo el <b>EMO / Anexo 16-16A</b> o la <b>constancia de SCTR</b>) piden un <b>Periodo de vigencia</b> (desde – hasta). Regístralo <b>tal como figura en el documento</b>, con datos verídicos.<br><br>🔄 <b>Renovación:</b> los documentos con fecha de vencimiento <b>solo pueden eliminarse en los días previos a su caducidad</b>, para que cargues la versión actualizada.',
+    follow: ['eliminar_documento', 'registrar_documentos'] },
+  { id: 'eliminar_documento', cat: 'Documentos', title: 'Eliminar o reemplazar un documento',
+    patterns: ['como elimino un documento', 'subi un archivo equivocado', 'reemplazar documento', 'borrar un archivo que ya cargue', 'borrar documento cargado', 'me equivoque de archivo', 'no puedo eliminar el documento', 'cambiar un documento ya subido', 'cargue mal un archivo como lo cambio'],
+    answer: 'En <i>Ver Detalle → Documentos</i> puedes <b>ver</b> (👁) o <b>eliminar</b> (🗑) cada archivo y volver a cargarlo, <b>siempre que no se haya iniciado el flujo de afiliación</b>.<br>⚠️ Excepción: los documentos <b>con fecha de caducidad</b> solo se pueden eliminar en los días previos a su vencimiento.',
+    follow: ['vigencia_documentos', 'registrar_documentos'] },
+  { id: 'enviar_documentos', cat: 'Documentos', title: 'Enviar a aprobación',
+    patterns: ['ya cargue todo y ahora que hago', 'como envio mis documentos a revision', 'iniciar el flujo de aprobacion', 'boton enviar documentos', 'despues de subir los documentos', 'como mando mi afiliacion', 'termine de cargar', 'como inicio la aprobacion de mis documentos', 'que sigue despues de subir todos los documentos'],
+    answer: 'Cuando tengas todos los documentos obligatorios cargados:<ol><li>Ve a <b>Afiliaciones → Mis Afiliaciones</b>.</li><li>En el menú de acciones de tu registro, pulsa <b>Enviar Documentos</b> (botón verde ✈).</li></ol>Desde ese momento tus documentos <b>entran al flujo de aprobación</b> y cada área los valida. Después ya no podrás eliminarlos ni editar el registro.',
+    follow: ['estado_afiliacion', 'datos_personales'] },
+
+  // ───────────── Seguimiento ─────────────
+  { id: 'estado_afiliacion', cat: 'Seguimiento', title: 'Ver estado de mi afiliación',
+    patterns: ['como veo el estado de mi afiliacion', 'en que va mi tramite', 'ya me aprobaron', 'seguimiento de afiliacion', 'como se si fui aprobado', 'cuanto falta para mi aprobacion', 'mi afiliacion esta pendiente', 'revisar avance', 'cuanto demora la aprobacion', 'como reviso mi afiliacion', 'sigo esperando la aprobacion donde lo veo', 'en que etapa esta mi afiliacion'],
+    answer: 'Ve a <b>Afiliaciones → Mis Afiliaciones</b> (o <i>Afiliados</i> si eres administrador) y abre <b>Ver detalle</b>:<ul><li>La columna <b>Estado</b> muestra la situación actual (por ejemplo, <i>REGISTRADO</i>).</li><li>La pestaña <b>Flujo de aprobación</b> registra cada evento: <i>Enviado, Aprobado, Rechazado</i>, con el aprobador, la fecha y sus comentarios.</li><li>La pestaña <b>Hoja de Ruta</b> indica qué etapas están <i>Completadas</i> y cuáles <i>Pendientes</i>.</li></ul>El tiempo depende de cada área revisora, así que revisa la Hoja de Ruta con frecuencia.',
+    follow: ['hoja_ruta', 'rechazo', 'flujo_permanente'] },
+  { id: 'hoja_ruta', cat: 'Seguimiento', title: 'Hoja de Ruta',
+    patterns: ['que es la hoja de ruta', 'para que sirve hoja de ruta', 'items pendientes', 'que me falta completar', 'pasos completados y pendientes', 'donde veo lo que falta'],
+    answer: 'La <b>Hoja de Ruta</b> (en <i>Ver detalle</i>) lista los hitos de dos procesos:<ul><li><b>Permiso de visita/ingreso:</b> Registrado → Revisado Área → Revisado SSOMA → Revisado Med. Ocupacional → Revisado DHO.</li><li><b>Afiliación:</b> Registrado → Revisado Med. Ocupacional → Revisado Jefe de Área → Revisado DHO Cap. → Revisado SSOMA → Revisado por DHO.</li></ul>Cada hito aparece como <span style="color:#2e7d32"><b>Completado</b></span> o <b>Pendiente</b>.',
+    follow: ['estado_afiliacion', 'rechazo'] },
+  { id: 'rechazo', cat: 'Seguimiento', title: 'Mi afiliación fue rechazada',
+    patterns: ['me rechazaron la afiliacion', 'por que fue rechazado', 'mi registro esta observado', 'que hago si me rechazan', 'como subsano una observacion', 'rechazado que hago', 'corregir observaciones', 'donde veo el motivo del rechazo'],
+    answer: 'No te preocupes, es común. 🙂<ol><li>Abre <b>Ver detalle → Flujo de aprobación</b>.</li><li>Busca el evento <b>RECHAZADO</b> y lee la columna <b>Comentarios</b>, donde el aprobador indica qué corregir (por ejemplo: «cargar el Anexo 4 escaneado y firmado»).</li><li><b>Subsana</b> lo indicado (vuelve a cargar el documento correcto) y <b>reenvía</b>.</li></ol>Si el comentario no es claro, consulta con el área que rechazó o escribe a <b>' + SOPORTE + '</b>.',
+    follow: ['eliminar_documento', 'estado_afiliacion'] },
+
+  // ───────────── Datos personales ─────────────
+  { id: 'datos_personales', cat: 'Datos personales', title: 'Completar datos personales',
+    patterns: ['como lleno mis datos personales', 'ficha de datos personales', 'donde registro a mis familiares', 'completar informacion de salud', 'editar perfil', 'registrar estudios y experiencia', 'modulo personal', 'como actualizo mi perfil', 'donde pongo mi grupo sanguineo', 'donde registro informacion de mi familia'],
+    answer: 'Tras cargar tus documentos, registra tu información:<ol><li>Entra a <b>Personal → Datos Personales</b>.</li><li>Completa cada pestaña: <b>Datos Generales, Aportes, Salud, Antecedentes, Familiares, Estudios, Experiencias e Idiomas</b>.</li><li>Para modificar, pulsa el botón verde <b>Editar Perfil</b>; al terminar, <b>Actualizar Perfil</b>.</li></ol>Incluye tu contacto de emergencia, grupo sanguíneo y tallas (casaca, overol y zapato).',
+    follow: ['croquis_foto'] },
+  { id: 'croquis_foto', cat: 'Datos personales', title: 'Croquis de domicilio y foto',
+    patterns: ['como subo mi foto de perfil', 'croquis de domicilio', 'cargar mapa de mi casa', 'actualizar mi ubicacion', 'cambiar foto', 'donde pongo mi direccion en el mapa', 'como actualizo mi foto de perfil'],
+    answer: 'En <b>Personal → Datos Personales</b>, desplázate hacia abajo:<ul><li><b>Croquis Domicilio:</b> ubica tu vivienda en el mapa y pulsa <b>Cargar Mapa</b> para guardar tu ubicación.</li><li><b>Foto de perfil:</b> usa el botón <b>Actualizar foto</b>.</li></ul>',
+    follow: ['datos_personales'] },
+
+  // ───────────── Permiso de ingreso ─────────────
+  { id: 'permiso_que_es', cat: 'Permiso de ingreso', title: '¿Qué es el permiso de ingreso?',
+    patterns: ['que es el permiso de ingreso a mina', 'necesito permiso para subir a la unidad', 'como subo a mina', 'permiso de ingreso a la unidad minera', 'quien aprueba el permiso de ingreso', 'flujo del permiso de ingreso', 'que necesito para entrar a la mina', 'para que sirve el permiso', 'por que areas pasa el permiso de ingreso', 'que requisitos necesito para subir a la mina'],
+    answer: 'Para <b>subir a la Unidad Minera (U.M.)</b> debes registrar un <b>permiso de ingreso</b>, que luego es aprobado o rechazado. Su flujo es:<ol><li><b>Registro</b> (administrador/colaborador, con los documentos esenciales)</li><li><b>Jefe de Área</b></li><li><b>SSOMA</b></li><li><b>Medicina Ocupacional</b></li><li><b>DHO</b></li></ol>✅ <b>Con el visto bueno de DHO se habilitan Viajes y el proceso de afiliación.</b>',
+    follow: ['permiso_verificar', 'permiso_registrar', 'permiso_estado'] },
+  { id: 'permiso_verificar', cat: 'Permiso de ingreso', title: 'Paso 1: verificar documentos esenciales',
+    patterns: ['como verifico mis documentos antes del permiso', 'paso 1 del permiso', 'documentos esenciales', 'comprobar documentos cargados', 'antes de pedir el permiso que reviso', 'ya tengo mis documentos esenciales'],
+    answer: '<b>Paso 1 – Comprobar los documentos:</b> antes de pedir el permiso, verifica que los <b>documentos esenciales</b> ya estén cargados en tu afiliación:<ol><li>Ve a <b>Afiliaciones → Mis afiliaciones</b>.</li><li>Desplázate a la derecha y pulsa el botón azul <b>«+»</b>.</li><li>En <i>Detalles del afiliado</i>, abre la pestaña <b>Documentos</b> y confirma que todo esté subido.</li></ol>',
+    follow: ['permiso_registrar'] },
+  { id: 'permiso_registrar', cat: 'Permiso de ingreso', title: 'Paso 2: registrar el permiso',
+    patterns: ['como registro el permiso de ingreso', 'solicitar permiso para subir a mina', 'donde pido el permiso', 'crear solicitud de permiso', 'paso 2 permiso', 'viajes permisos solicitudes', 'como pido el permiso para subir', 'como creo una solicitud de permiso', 'donde registro el permiso para la unidad', 'registrar fecha de subida', 'como pido mi pase a la unidad', 'registrar solicitud de permiso de ingreso'],
+    answer: '<b>Paso 2 – Registrar la solicitud:</b><ol><li>En el menú lateral entra a <b>Viajes → Permisos → Solicitudes</b>.</li><li>Pulsa el botón <b>verde «+»</b>.</li><li>Indica la <b>Fecha de Subida</b> a la U.M. y escribe un comentario (ej.: «Solicito ingreso a mina, ya cargué documentos esenciales»).</li><li>Pulsa <b>Registrar</b>.</li></ol>Luego carga los documentos requeridos del permiso.',
+    follow: ['permiso_documentos', 'permiso_estado'] },
+  { id: 'permiso_documentos', cat: 'Permiso de ingreso', title: 'Documentos del permiso',
+    patterns: ['que documentos pide el permiso', 'cargar documentos del permiso', 'subir emo para el permiso', 'anexo 16 permiso', 'documentos requeridos para subir a mina', 'cargo documentos requeridos'],
+    answer: 'En <b>Viajes → Permisos → Solicitudes</b>, ubica tu solicitud y usa la acción <b>Cargar documentos requeridos</b>:<ul><li>Sube <b>uno a uno</b> los documentos que pidan las casillas (por ejemplo, <b>EMO / Anexo 16-16A</b>).</li><li>Completa el <b>Periodo de vigencia</b> de forma <b>verídica y ética</b>.</li><li>Al finalizar, pulsa el botón verde <b>Enviar</b>.</li></ul>Recuerda: máximo <b>5 MB</b> por archivo.',
+    follow: ['permiso_estado', 'tamano_archivo'] },
+  { id: 'permiso_estado', cat: 'Permiso de ingreso', title: 'Estado del permiso',
+    patterns: ['me aprobaron el permiso', 'mi permiso fue rechazado', 'estado de mi solicitud de permiso', 'que pasa si rechazan mi permiso', 'ya puedo subir a mina', 'seguimiento del permiso de ingreso'],
+    answer: 'Haz <b>seguimiento constante</b> al estado en <b>Viajes → Permisos → Solicitudes</b>:<ul><li>❌ <b>Rechazado:</b> es obligatorio <b>repetir todo el procedimiento</b> del paso 2 (registrar la solicitud y cargar documentos).</li><li>✅ <b>Aprobado:</b> podrás acceder a la unidad minera con tu documentación en regla y <b>continuar tu proceso de afiliación una vez dentro de la unidad</b>.</li></ul>',
+    follow: ['viajes', 'permiso_registrar'] },
+  { id: 'viajes', cat: 'Permiso de ingreso', title: 'Solicitudes y reservas de viaje',
+    patterns: ['como reservo mi viaje', 'solicitud de viaje', 'ticket de bus', 'codigo qr de abordaje', 'reserva de transporte a la unidad', 'como bajo de la unidad', 'solicitar bajada', 'donde veo mi reserva'],
+    answer: 'Desde la pantalla de inicio de Bateas 360:<ul><li><b>Solicitudes de viaje:</b> registra tu solicitud de <b>subida o bajada</b> de la unidad minera.</li><li><b>Reservas de viaje:</b> verifica el estado de tu reserva y <b>guarda tu ticket de abordaje (código QR)</b> antes de subir.</li></ul>ℹ️ Recuerda que <b>Viajes</b> se habilita con el visto bueno de DHO a tu permiso de ingreso.',
+    follow: ['permiso_que_es'] },
+];
+
+if (typeof module !== 'undefined') module.exports = { KB, SOPORTE, LINK };
+
+// Motor NLU del asistente: normalización + sinónimos + stemming ligero + TF-IDF (coseno)
+// combinado con similitud de trigramas de caracteres (tolerancia a errores ortográficos).
+const STOP = new Set(('a al algo algun alguna como con cual cuales cuando de del desde donde e el ella ellos en entre era es esa ese eso esta estan este esto estoy fue ha hay la las le les lo los me mi mis muy necesito ni nos o os para pero por porque puedo que quien se segun ser si sin sobre su sus te ti tu tus un una uno unos y ya yo hacer hago hace tengo tiene tienen quiero quisiera favor porfa porfavor ayudame puedes podria deseo saber debo dime explicame mas solo ahora bien').split(' '));
+// 'ayuda' and 'no' handled: keep 'no' meaningful? we drop it; intents rarely depend on negation.
+
+const SYN = [
+  [/\b(subir|subo|suba|entrar|ingresar|ir) (a )?(la )?(mina|unidad minera|unidad|u ?m)\b/g, ' #ingreso #mina '],
+  [/\b(puse mal|me equivoque|equivocad\w*|error en (el|los) dato\w*|corregir|editar|modificar)\b/g, ' #editar '],
+  [/\b(no me acuerdo|no recuerdo)\b/g, ' #olvido '],
+  [/\b(etapas?|fases?|en que paso)\b/g, ' #estado '],
+  [/\b(faltan?|pendientes?|completados?)\b/g, ' #pendiente '],
+  [/\b(menu|opciones|temas|que cosas)\b/g, ' #menu '],
+  [/\b(hol+a+|holi+s?)\b/g, ' #hola '],
+  [/\b(chao|chau|bye)\b/g, ' #bye '],
+  [/\b(familia\w*|hijos|conyuge|esposa)\b/g, ' #datosper '],
+  [/\b(funciones|modulos|para que sirve|que es)\b/g, ' #queEs '],
+  [/\b(contrasen\w*|claves?|passwords?|pass|pin)\b/g, ' #pass '],
+  [/\b(bateas ?360|bateas ?mobile|bateasmobile|aplicativo|aplicacion|app|plataforma|sistema|portal)\b/g, ' #app '],
+  [/\b(link|enlace|url|pagina|direccion web|web)\b/g, ' #link '],
+  [/\b(documento\w*|documentacion|docs?|archivos?|papeles|requisitos?|pdf)\b/g, ' #doc '],
+  [/\b(subir|subo|suba|cargar|cargo|cargue|adjuntar|adjunto|anexar|registrar documentos)\b/g, ' #cargar '],
+  [/\b(permisos?|pase)\b/g, ' #permiso '],
+  [/\b(mina|unidad minera|unidad|u ?m|campamento|faena)\b/g, ' #mina '],
+  [/\b(afiliar|afilio|afiliacion|afiliaciones|afiliado|afiliados|afiliarme|inscribir|inscribo|alta|dar de alta)\b/g, ' #afil '],
+  [/\b(colaborador(es)?|trabajador(es)?|empleados?|operarios?|personal nuevo|nuevo personal|nuevo ingreso)\b/g, ' #colab '],
+  [/\b(contratas?|cta|contratistas?|empresa contratista|ecm)\b/g, ' #cta '],
+  [/\b(rechaz\w*|observ\w*|denegad\w*|subsan\w*)\b/g, ' #rechazo '],
+  [/\b(aprob\w*|aprueba\w*|visto bueno|vb)\b/g, ' #aprob '],
+  [/\b(medic\w*|emo|examen medico|anexo 16\w*)\b/g, ' #medico '],
+  [/\b(ingres\w*|entrar|entro|acceder|accedo|acceso|login|iniciar sesion|loguear\w*)\b/g, ' #ingreso '],
+  [/\b(olvide|olvido|recuperar|recupero|no recuerdo|perdi)\b/g, ' #olvido '],
+  [/\b(vence|vencid\w*|vencimiento|caduc\w*|vigencia|vigente|renov\w*|expir\w*)\b/g, ' #vigencia '],
+  [/\b(eliminar|elimino|borrar|borro|quitar|reemplazar|reemplazo)\b/g, ' #eliminar '],
+  [/\b(pesad\w*|pesa|mb|megas?|tamano|grande|peso|limite|maximo)\b/g, ' #tamano '],
+  [/\b(estado|seguimiento|avance|tramite|como va|en que va)\b/g, ' #estado '],
+  [/\b(temporal(es)?|corto plazo|menos de 30|semanas?)\b/g, ' #temporal '],
+  [/\b(permanente(s)?|largo plazo|mas de 30|meses)\b/g, ' #permanente '],
+  [/\b(viajes?|bus|transporte|reserva\w*|abordaje|qr|bajada)\b/g, ' #viaje '],
+  [/\b(gracias|chau|adios|hasta luego)\b/g, ' #bye '],
+  [/\b(hola|buenos dias|buenas tardes|buenas noches|buen dia|saludos|hey)\b/g, ' #hola '],
+  [/\b(soporte|ti|tic|mesa de ayuda|humano|persona|asesor|agente)\b/g, ' #soporte '],
+  [/\b(foto|fotografia|imagen de perfil)\b/g, ' #foto '],
+  [/\b(croquis|mapa|ubicacion|domicilio)\b/g, ' #mapa '],
+  [/\b(familiares|salud|estudios|experiencia|idiomas|aportes|ficha|perfil|datos personales|grupo sanguineo)\b/g, ' #datosper '],
+  [/\b(credenciales|usuario|cuenta)\b/g, ' #cuenta '],
+];
+
+function normalize(s) {
+  return (' ' + s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[¿?¡!.,;:()"'«»\/\\-]/g, ' ').replace(/\s+/g, ' ') + ' ');
+}
+function stem(t) {
+  if (t.startsWith('#') || t.length <= 4) return t;
+  t = t.replace(/(amientos?|imientos?|aciones|iciones|acion|icion|mente|ables?|ibles?|istas?|adoras?|adores?|ando|iendo|ados?|idos?|adas?|idas?|ares?|eres?|ir|ar|er|es|os|as|s)$/, '');
+  return t.slice(0, 6);
+}
+function tokenize(s) {
+  let n = normalize(s);
+  for (const [re, rep] of SYN) n = n.replace(re, rep);
+  return n.split(' ').filter(w => w && !STOP.has(w) && (w.startsWith('#') || w.length > 1)).map(stem);
+}
+function trigrams(s) {
+  const n = '  ' + normalize(s).trim() + '  ', set = new Set();
+  for (let i = 0; i < n.length - 2; i++) set.add(n.slice(i, i + 3));
+  return set;
+}
+function jaccard(a, b) {
+  let inter = 0; for (const x of a) if (b.has(x)) inter++;
+  return inter / (a.size + b.size - inter || 1);
+}
+
+class Engine {
+  constructor(kb) {
+    this.kb = kb; this.byId = Object.fromEntries(kb.map(k => [k.id, k]));
+    this.docs = [];
+    for (const it of kb) for (const p of it.patterns.concat([it.title])) this.docs.push({ id: it.id, toks: tokenize(p), tri: trigrams(p) });
+    const df = {}; for (const d of this.docs) for (const t of new Set(d.toks)) df[t] = (df[t] || 0) + 1;
+    const N = this.docs.length; this.idf = {};
+    for (const t in df) this.idf[t] = Math.log((N + 1) / (df[t] + 1)) + 1;
+    for (const d of this.docs) d.vec = this.vec(d.toks);
+    this.thrAnswer = 0.42; this.thrSuggest = 0.24;
+  }
+  vec(toks) {
+    const tf = {}; for (const t of toks) tf[t] = (tf[t] || 0) + 1;
+    const v = {}; let norm = 0;
+    for (const t in tf) { const w = (1 + Math.log(tf[t])) * (this.idf[t] || Math.log(this.docs.length + 1) + 1); v[t] = w; norm += w * w; }
+    norm = Math.sqrt(norm) || 1; for (const t in v) v[t] /= norm; return v;
+  }
+  cos(a, b) { let s = 0; for (const t in a) if (b[t]) s += a[t] * b[t]; return s; }
+  rank(text) {
+    const toks = tokenize(text), v = this.vec(toks), tri = trigrams(text), best = {};
+    for (const d of this.docs) {
+      const sc = 0.78 * this.cos(v, d.vec) + 0.22 * jaccard(tri, d.tri);
+      if (!(d.id in best) || sc > best[d.id]) best[d.id] = sc;
+    }
+    return Object.entries(best).map(([id, score]) => ({ id, score })).sort((a, b) => b.score - a.score);
+  }
+  // ctx: { last: intentId } — arrastre de contexto para preguntas elípticas ("¿y para temporal?")
+  classify(text, ctx = {}) {
+    let r = this.rank(text), top = r[0], usedContext = false;
+    const short = tokenize(text).length <= 4 || /^\s*y\b/i.test(text);
+    if (ctx.last && short) {
+      const last = this.byId[ctx.last];
+      const r2 = this.rank(text + ' ' + last.cat);
+      const t2 = r2[0];
+      if (t2.score >= this.thrAnswer && this.byId[t2.id].cat === last.cat && t2.id !== top.id &&
+          (top.score < this.thrAnswer || this.byId[top.id].cat !== last.cat)) { r = r2; top = t2; usedContext = true; }
+    }
+    const status = top.score >= this.thrAnswer ? 'answer' : top.score >= this.thrSuggest ? 'suggest' : 'fallback';
+    return { status, intent: top.id, score: +top.score.toFixed(3), alternatives: r.slice(0, 3), usedContext };
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { Engine, tokenize, normalize };
+
+{
+const engine = new Engine(KB);
+const $ = id => document.getElementById(id);
+const log = $('log'), input = $('q');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AV = '<svg class="av" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#0b3d7a"/><path d="M11 31a15 15 0 0 1 30 0z" fill="#f07c1e"/><rect x="8" y="30" width="36" height="5" rx="2.5" fill="#ffa55a"/></svg>';
+let ctx = {}, stats = { q: 0, ok: 0, likes: 0 }, msgId = 0;
+try { stats.likes = +localStorage.getItem('bati_likes') || 0; } catch (e) {}
+
+const ROLES = {
+  admin: { label: 'Soy administrador de contrata', ids: ['credenciales_contrata', 'registrar_afiliado', 'tipos_colaborador', 'tipo_usuario'] },
+  colab: { label: 'Soy colaborador nuevo', ids: ['acceso_colaborador', 'registrar_documentos', 'documentos_obligatorios', 'permiso_que_es'] },
+  info:  { label: 'Solo quiero consultar', ids: ['que_es', 'tipos_colaborador', 'estado_afiliacion', 'menu'] },
+};
+
+function scroll() { log.scrollTop = log.scrollHeight; }
+function addMe(text) { log.insertAdjacentHTML('beforeend', `<div class="row me"><div class="bubble">${esc(text)}</div></div>`); scroll(); }
+function chips(list, cls = '') {
+  if (!list.length) return;
+  const d = document.createElement('div'); d.className = 'chips';
+  d.innerHTML = list.map(c => `<button class="chip ${cls}" data-id="${c.id || ''}" data-role="${c.role || ''}">${esc(c.label)}</button>`).join('');
+  log.appendChild(d); scroll();
+}
+function addBot(html, opts = {}) {
+  const id = ++msgId;
+  log.insertAdjacentHTML('beforeend', `<div class="row bot">${AV}<div class="bubble">${html}</div></div>`);
+  if (opts.meta) {
+    const m = document.createElement('div'); m.className = 'meta';
+    m.innerHTML = `¿Te sirvió? <button data-fb="1" aria-label="Sí me sirvió">👍</button><button data-fb="0" aria-label="No me sirvió">👎</button> <span class="dbg">${esc(opts.meta)}</span>`;
+    m.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b || m.dataset.done) return;
+      m.dataset.done = 1; b.classList.add('on');
+      if (b.dataset.fb === '1') { stats.likes++; try { localStorage.setItem('bati_likes', stats.likes); } catch (e) {} }
+      else { addBot('Gracias por avisar. Intenta reformular tu pregunta o escribe a <b>' + SOPORTE + '</b> para que un especialista te ayude.'); }
+      paint();
+    });
+    log.appendChild(m);
+  }
+  scroll(); return id;
+}
+function typing(ms, then) {
+  const t = document.createElement('div'); t.className = 'row bot';
+  t.innerHTML = AV + '<div class="bubble typing" aria-label="Bati está escribiendo"><span></span><span></span><span></span></div>';
+  log.appendChild(t); scroll();
+  setTimeout(() => { t.remove(); then(); }, ms);
+}
+function paint() {
+  $('mQ').textContent = stats.q;
+  $('mU').textContent = stats.q ? Math.round(stats.ok / stats.q * 100) + '%' : '–';
+  $('mL').textContent = stats.likes;
+}
+function answerIntent(id, meta) {
+  const it = engine.byId[id]; ctx.last = id;
+  addBot(it.answer, { meta: meta || `intención: ${id}` });
+  chips((it.follow || []).filter(f => engine.byId[f]).map(f => ({ id: f, label: engine.byId[f].title })));
+}
+function handle(text) {
+  text = text.trim(); if (!text) return;
+  addMe(text); stats.q++;
+  const r = engine.classify(text, ctx);
+  const meta = `intención: ${r.intent} · confianza ${r.score.toFixed(2)}${r.usedContext ? ' · usó contexto' : ''}`;
+  typing(380 + Math.min(500, text.length * 8), () => {
+    if (r.status === 'answer') { stats.ok++; answerIntent(r.intent, meta); }
+    else if (r.status === 'suggest') {
+      addBot('No estoy seguro de haber entendido. 🤔 ¿Te refieres a alguno de estos temas?', { meta: meta + ' · sugerencia' });
+      chips(r.alternatives.filter(a => a.score >= engine.thrSuggest * 0.8).map(a => ({ id: a.id, label: engine.byId[a.id].title })), 'alt');
+    } else {
+      addBot('Disculpa, esa consulta está fuera de lo que conozco. Solo respondo dudas sobre la <b>afiliación de nuevo personal</b> y el <b>permiso de ingreso</b> en Bateas 360.<br>Para otros casos escribe a <b>' + SOPORTE + '</b>.', { meta: `sin intención (mejor candidata: ${r.intent} ${r.score.toFixed(2)}) · fuera de dominio` });
+      chips([{ id: 'menu', label: 'Ver temas' }, { id: 'humano', label: 'Hablar con soporte' }]);
+    }
+    paint();
+  });
+}
+function start() {
+  log.innerHTML = ''; ctx = {}; stats.q = 0; stats.ok = 0; paint();
+  addBot('¡Hola! 👋 Soy <b>Bati</b>, tu asistente para la <b>afiliación de nuevos colaboradores</b> en la app <b>Bateas 360</b>.<br>Para orientarte mejor, ¿cuál es tu caso?');
+  chips(Object.entries(ROLES).map(([k, v]) => ({ role: k, label: v.label })));
+}
+log.addEventListener('click', ev => {
+  const b = ev.target.closest('.chip'); if (!b) return;
+  if (b.dataset.role) {
+    const R = ROLES[b.dataset.role]; addMe(R.label);
+    typing(350, () => {
+      const msg = { admin: 'Perfecto. Como <b>administrador de contrata</b> registras a tu personal y haces el seguimiento. Estos temas te serán útiles:', colab: '¡Bienvenido! 🦺 Como <b>colaborador nuevo</b> debes ingresar a la app, cargar tus documentos y gestionar tu permiso de ingreso. Empieza por aquí:', info: 'Claro. Puedes escribirme tu pregunta con tus propias palabras o elegir un tema:' }[b.dataset.role];
+      addBot(msg); chips(R.ids.map(id => ({ id, label: engine.byId[id].title })));
+    });
+    return;
+  }
+  const it = engine.byId[b.dataset.id]; if (!it) return;
+  addMe(it.title); stats.q++; stats.ok++;
+  typing(350, () => { answerIntent(it.id, `intención: ${it.id} · seleccionada por botón`); paint(); });
+});
+$('f').addEventListener('submit', ev => { ev.preventDefault(); const v = input.value; input.value = ''; handle(v); input.focus(); });
+$('reset').addEventListener('click', start);
+$('dbg').addEventListener('change', e => document.body.classList.toggle('debug', e.target.checked));
+$('menuBtn').addEventListener('click', () => document.body.classList.toggle('drawer'));
+const cats = {}; for (const it of KB) if (it.cat !== 'Conversación') (cats[it.cat] = cats[it.cat] || []).push(it);
+$('cats').innerHTML = Object.entries(cats).map(([c, l]) => `<button class="cat" data-c="${esc(c)}">${esc(c)} <small>${l.length}</small></button>`).join('');
+$('cats').addEventListener('click', ev => {
+  const b = ev.target.closest('.cat'); if (!b) return;
+  document.body.classList.remove('drawer');
+  addBot('Temas de <b>' + esc(b.dataset.c) + '</b>:'); chips(cats[b.dataset.c].map(it => ({ id: it.id, label: it.title })));
+});
+start();
+}
+</script>
+</body>
+</html>
