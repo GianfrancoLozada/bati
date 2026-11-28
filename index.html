@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bati · Asistente de Afiliación Bateas 360</title>
+<style>
+  :root { --navy: #0b3d7a; --orange: #f07c1e; --ink: #13243a; --mute: #5a6b80; --bg: #eef2f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; }
+  header { background: var(--navy); color: #fff; padding: 28px max(5vw, 18px) 34px; }
+  .brand { display: flex; gap: 16px; align-items: center; max-width: 1100px; margin: 0 auto; }
+  .brand h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); line-height: 1.1; }
+  .brand p { margin: 4px 0 0; opacity: .85; }
+  main { max-width: 1100px; margin: 0 auto; padding: 26px max(5vw, 18px) 120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+  .card { background: #fff; border-radius: 14px; padding: 20px 22px; border: 1px solid #d9e1eb; }
+  .card h2 { margin: 0 0 10px; font-size: 18px; color: var(--navy); }
+  .card ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips span { border: 1.5px solid var(--navy); color: var(--navy); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .note { grid-column: 1 / -1; font-size: 13px; color: var(--mute); line-height: 1.5; }
+  .cta { grid-column: 1 / -1; background: #fff3e6; border: 1.5px solid #f0a35c; border-radius: 14px; padding: 14px 18px; }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+  df-messenger {
+    --df-messenger-button-titlebar-color: #0b3d7a;
+    --df-messenger-button-titlebar-font-color: #ffffff;
+    --df-messenger-bot-message: #f1f4f9;
+    --df-messenger-user-message: #ffe2c7;
+    --df-messenger-font-color: #13243a;
+    --df-messenger-send-icon: #f07c1e;
+    --df-messenger-chip-color: #ffffff;
+    --df-messenger-chip-border-color: #0b3d7a;
+    --df-messenger-input-box-color: #ffffff;
+    --df-messenger-input-font-color: #13243a;
+    --df-messenger-input-placeholder-font-color: #5a6b80;
+    --df-messenger-minimized-chat-close-icon-color: #ffffff;
+    --df-messenger-chat-background-color: #ffffff;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="58" height="58" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#fff"/><path d="M11 31a15 15 0 0 1 30 0z" fill="#f07c1e"/><rect x="8" y="30" width="36" height="5" rx="2.5" fill="#c45f0f"/><rect x="23" y="15" width="6" height="15" rx="2" fill="#ffa55a"/><text x="26" y="47" text-anchor="middle" font-family="Arial" font-weight="700" font-size="10" fill="#0b3d7a">360</text></svg>
+    <div>
+      <h1>Bati · Asistente de Afiliación</h1>
+      <p>Chatbot de preguntas frecuentes sobre la afiliación de nuevo personal en el aplicativo Bateas 360 · Dialogflow ES</p>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="cta"><b>👉 El chat está abierto en la esquina inferior derecha.</b> Si lo cierras, vuelve a abrirlo con el botón azul. Escribe tu pregunta con tus propias palabras o usa los botones de respuesta rápida.</div>
+  <section class="card">
+    <h2>¿En qué te ayuda Bati?</h2>
+    <ul>
+      <li>Acceso a la plataforma Bateas 360 y contraseña</li>
+      <li>Colaborador permanente vs. temporal y flujos de aprobación</li>
+      <li>Registro de nuevos afiliados (administrador de contrata)</li>
+      <li>Documentos obligatorios, vigencias y tamaño máximo</li>
+      <li>Seguimiento, Hoja de Ruta y observaciones</li>
+      <li>Permiso de ingreso a la unidad minera</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Prueba con estas preguntas</h2>
+    <div class="chips">
+      <span>¿Qué documentos necesito?</span><span>¿Cómo registro a un nuevo colaborador?</span><span>Voy a estar 20 días, ¿soy temporal?</span><span>Me rechazaron la afiliación</span><span>¿Cómo pido el permiso para subir a mina?</span><span>Olvidé mi contraseña</span>
+    </div>
+  </section>
+  <p class="note">Prototipo académico — Trabajo Académico Final (Tecnologías de Inteligencia Artificial), desarrollado por Gianfranco Lozada Bedregal. No es un canal oficial de Minera Bateas. Contenido basado en el Instructivo APP Bateas 360 – Afiliación de Nuevo Personal (área TIC). Soporte oficial: ticbateas@mibsac.com. No escribas datos personales en el chat.</p>
+</main>
+<script src="https://www.gstatic.com/dialogflow-console/fast/messenger/bootstrap.js?v=1"></script>
+<df-messenger
+  intent="WELCOME"
+  chat-title="Bati · Asistente de Afiliación"
+  agent-id="01d6564b-1bd0-4096-b220-239b4777b3e8"
+  language-code="es"
+  expand="true"
+></df-messenger>
+</body>
+</html>
