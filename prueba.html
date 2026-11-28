@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de usabilidad · Bati</title>
+<style>
+  :root { --navy:#0b3d7a; --orange:#f07c1e; --ink:#13243a; --mute:#5a6b80; --bg:#eef2f7; --line:#d9e1eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--navy); color:#fff; padding:22px max(5vw,16px); }
+  header h1 { margin:0; font-size:clamp(22px,4vw,30px); }
+  header p { margin:6px 0 0; opacity:.85; }
+  main { max-width:860px; margin:0 auto; padding:20px max(4vw,14px) 140px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:16px; }
+  h2 { margin:0 0 10px; font-size:19px; color:var(--navy); }
+  label { display:block; font-weight:600; margin:10px 0 4px; }
+  input[type=text], select, textarea { width:100%; font-size:16px; padding:10px 12px; border:1.5px solid var(--line); border-radius:10px; font-family:inherit; }
+  .task { border-top:1px solid var(--line); padding:12px 0; }
+  .task:first-of-type { border-top:0; }
+  .task b { color:var(--navy); }
+  .row { display:flex; flex-wrap:wrap; gap:10px 18px; margin-top:8px; align-items:center; }
+  .row label { display:inline-flex; gap:6px; align-items:center; font-weight:500; margin:0; min-height:36px; }
+  .sus { border-top:1px solid var(--line); padding:10px 0; }
+  .scale { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin-top:6px; }
+  .scale label { justify-content:center; border:1.5px solid var(--line); border-radius:10px; padding:8px 0; margin:0; font-weight:600; cursor:pointer; }
+  .scale input { position:absolute; opacity:0; }
+  .scale label:has(input:checked) { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .ends { display:flex; justify-content:space-between; font-size:12.5px; color:var(--mute); margin-top:4px; }
+  button { font:inherit; font-weight:700; border:0; border-radius:12px; padding:14px 18px; cursor:pointer; min-height:48px; }
+  .primary { background:var(--orange); color:#fff; width:100%; font-size:17px; }
+  .secondary { background:var(--navy); color:#fff; }
+  #result { display:none; }
+  #score { font-size:44px; font-weight:800; color:var(--navy); line-height:1; }
+  pre { white-space:pre-wrap; word-break:break-word; background:#f3f6fa; border-radius:10px; padding:12px; font-size:13px; }
+  .hint { color:var(--mute); font-size:14px; }
+  .err { color:#c62828; font-weight:600; }
+  df-messenger { --df-messenger-button-titlebar-color:#0b3d7a; --df-messenger-bot-message:#f1f4f9; --df-messenger-user-message:#ffe2c7; --df-messenger-font-color:#13243a; --df-messenger-send-icon:#f07c1e; --df-messenger-chip-border-color:#0b3d7a; --df-messenger-input-font-color:#13243a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Prueba de usabilidad · Bati</h1>
+  <p>Chatbot de afiliación de Bateas 360 · Duración: unos 10 minutos</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Instrucciones</h2>
+    <p>Gracias por ayudar. Vas a usar el chatbot <b>Bati</b> (botón azul abajo a la derecha) para resolver 5 tareas, <b>sin ayuda de otra persona</b>. Escribe con tus propias palabras, como lo harías normalmente. Después marca si lo lograste y responde 10 preguntas cortas.</p>
+    <p class="hint">No escribas datos personales reales (DNI, contraseñas) en el chat. Es un prototipo académico, no un canal oficial de Minera Bateas.</p>
+    <label for="nombre">Iniciales o nombre</label>
+    <input type="text" id="nombre" placeholder="Ej.: J. P." autocomplete="off">
+    <label for="perfil">Perfil</label>
+    <select id="perfil">
+      <option value="">— Elige una opción —</option>
+      <option>Administrador de contrata</option>
+      <option>Colaborador / trabajador</option>
+      <option>Personal de TIC</option>
+      <option>Personal de DHO / RR. HH.</option>
+      <option>Otro</option>
+    </select>
+  </section>
+
+  <section class="card" id="tasks">
+    <h2>1. Tareas con el chatbot</h2>
+    <p class="hint">Abre el chat, resuelve cada tarea y luego marca el resultado.</p>
+  </section>
+
+  <section class="card" id="susCard">
+    <h2>2. Cuestionario SUS</h2>
+    <p class="hint">1 = Totalmente en desacuerdo · 5 = Totalmente de acuerdo</p>
+  </section>
+
+  <section class="card">
+    <h2>3. Comentarios (opcional)</h2>
+    <label for="gusto">¿Qué fue lo que más te gustó?</label>
+    <textarea id="gusto" rows="2"></textarea>
+    <label for="mejora">¿Qué mejorarías?</label>
+    <textarea id="mejora" rows="2"></textarea>
+  </section>
+
+  <p id="msg" class="err"></p>
+  <button class="primary" id="calc">Ver mi resultado</button>
+
+  <section class="card" id="result" style="margin-top:16px">
+    <h2>Tu resultado</h2>
+    <div class="row"><div id="score"></div><div id="adj" class="hint"></div></div>
+    <p>Envía este resumen a <b>Gianfranco</b> (WhatsApp o correo):</p>
+    <pre id="summary"></pre>
+    <div class="row">
+      <button class="secondary" id="copy">Copiar resumen</button>
+      <a id="wa" class="secondary" style="text-decoration:none;padding:14px 18px;border-radius:12px;background:#25a244;color:#fff;font-weight:700" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+    </div>
+    <p id="copied" class="hint"></p>
+  </section>
+</main>
+
+<script>
+{
+const TASKS = [
+  ['T1', 'Es tu primera vez: averigua cómo ingresar a la plataforma Bateas 360 (enlace, usuario y contraseña).'],
+  ['T2', 'Averigua qué documentos son obligatorios para la afiliación.'],
+  ['T3', 'Tu afiliación fue rechazada: averigua qué debes hacer.'],
+  ['T4', 'Averigua los pasos para registrar el permiso de ingreso a la unidad minera.'],
+  ['T5', 'Vas a estar 20 días en la unidad: averigua si eres colaborador temporal o permanente.'],
+];
+const SUS = [
+  'Creo que me gustaría usar este chatbot con frecuencia.',
+  'Encontré el chatbot innecesariamente complejo.',
+  'Pensé que era fácil de usar.',
+  'Creo que necesitaría ayuda de una persona técnica para poder usarlo.',
+  'Las funciones del chatbot estaban bien integradas.',
+  'Pensé que había demasiada inconsistencia en el chatbot.',
+  'Imagino que la mayoría de las personas aprenderían a usarlo muy rápido.',
+  'Encontré el chatbot muy engorroso de usar.',
+  'Me sentí muy seguro usando el chatbot.',
+  'Necesité aprender muchas cosas antes de poder usarlo.',
+];
+const tasksEl = document.getElementById('tasks');
+TASKS.forEach(([id, t]) => {
+  const d = document.createElement('div'); d.className = 'task';
+  d.innerHTML = `<b>${id}.</b> ${t}
+    <div class="row">
+      <label><input type="radio" name="${id}" value="1"> Lo logré</label>
+      <label><input type="radio" name="${id}" value="0.5"> Parcialmente</label>
+      <label><input type="radio" name="${id}" value="0"> No lo logré</label>
+    </div>
+    <div class="row"><span class="hint">Mensajes que necesitaste:</span>
+      <label><input type="radio" name="${id}m" value="1"> 1</label>
+      <label><input type="radio" name="${id}m" value="2"> 2</label>
+      <label><input type="radio" name="${id}m" value="3"> 3 o más</label>
+    </div>`;
+  tasksEl.appendChild(d);
+});
+const susEl = document.getElementById('susCard');
+SUS.forEach((q, i) => {
+  const d = document.createElement('div'); d.className = 'sus';
+  d.innerHTML = `<div><b>${i + 1}.</b> ${q}</div><div class="scale">${[1,2,3,4,5].map(v => `<label><input type="radio" name="s${i}" value="${v}">${v}</label>`).join('')}</div><div class="ends"><span>Totalmente en desacuerdo</span><span>Totalmente de acuerdo</span></div>`;
+  susEl.appendChild(d);
+});
+const val = n => { const e = document.querySelector(`input[name="${n}"]:checked`); return e ? e.value : null; };
+const adjective = s => s >= 85.5 ? 'Excelente' : s >= 71.4 ? 'Buena' : s >= 50.9 ? 'Aceptable (OK)' : s >= 35.7 ? 'Pobre' : 'Muy pobre';
+document.getElementById('calc').addEventListener('click', () => {
+  const msg = document.getElementById('msg'); msg.textContent = '';
+  const nombre = document.getElementById('nombre').value.trim() || 'Anónimo';
+  const perfil = document.getElementById('perfil').value || 'Sin indicar';
+  const t = TASKS.map(([id]) => val(id)), m = TASKS.map(([id]) => val(id + 'm'));
+  const s = SUS.map((_, i) => val('s' + i));
+  if (t.includes(null) || s.includes(null)) { msg.textContent = 'Falta responder alguna tarea o pregunta del cuestionario.'; return; }
+  const sv = s.map(Number);
+  const score = 2.5 * sv.reduce((acc, v, i) => acc + (i % 2 === 0 ? v - 1 : 5 - v), 0);
+  const ok = t.map(Number).reduce((a, b) => a + b, 0);
+  const sum = [
+    'PRUEBA USABILIDAD BATI',
+    `Participante: ${nombre} | Perfil: ${perfil}`,
+    `Tareas (1=logrado, 0.5=parcial, 0=no): ${t.join(', ')} -> ${ok}/5`,
+    `Mensajes por tarea: ${m.map(x => x === '3' ? '3+' : (x || '-')).join(', ')}`,
+    `SUS respuestas: ${s.join(' ')}`,
+    `Puntaje SUS: ${score.toFixed(1)} (${adjective(score)})`,
+    `Le gustó: ${document.getElementById('gusto').value.trim() || '-'}`,
+    `Mejoraría: ${document.getElementById('mejora').value.trim() || '-'}`,
+  ].join('\n');
+  document.getElementById('score').textContent = score.toFixed(1);
+  document.getElementById('adj').textContent = 'puntos SUS · ' + adjective(score);
+  document.getElementById('summary').textContent = sum;
+  document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(sum);
+  const r = document.getElementById('result'); r.style.display = 'block'; r.scrollIntoView({ behavior: 'smooth' });
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('summary').textContent); document.getElementById('copied').textContent = '✔ Copiado. Pégalo en WhatsApp o en un correo para Gianfranco.'; }
+  catch (e) { document.getElementById('copied').textContent = 'No se pudo copiar automáticamente: selecciona el texto y cópialo.'; }
+});
+}
+</script>
+<script src="https://www.gstatic.com/dialogflow-console/fast/messenger/bootstrap.js?v=1"></script>
+<df-messenger intent="WELCOME" chat-title="Bati · Asistente de Afiliación" agent-id="01d6564b-1bd0-4096-b220-239b4777b3e8" language-code="es"></df-messenger>
+</body>
+</html>
